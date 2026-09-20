@@ -1,143 +1,76 @@
 # Device Fabric — seed specification
 
-## 1. Scope
+## Scope
 
-Device Fabric is a secure peer-to-peer substrate for exchanging transient and durable user objects across a person's devices.
+Device Fabric is a secure multi-path substrate for exchanging transient and durable user objects across a person's devices. A transfer is defined independently of the transport carrying it.
 
-### v0 object types
+### Initial objects
+- multi-format clipboard payloads;
+- text, URLs and images;
+- files and directory manifests;
+- small structured objects (JSON/CBOR or successor);
+- lazy references to large content.
 
-- `text/plain`
-- URLs
-- images
-- one or more files
-- directory manifests
-- clipboard payloads with multiple MIME representations
-- small structured JSON/CBOR objects
-- references to objects too large to eagerly transfer
+The object model must remain extensible enough for a future OS to add tabs, contacts, app intents, notifications, sessions and other native objects without changing the trust model.
 
-The protocol must remain extensible so a future OS can add contacts, app intents, tabs, sessions, notifications or other native objects without changing the trust model.
+## Identity and trust
 
-## 2. Device identity and trust
+Each installation/device owns a long-lived identity keypair. Pairing creates an explicit trusted-peer relationship. Cloud identity may assist discovery/recovery later, but must not become a plaintext relay or sole root of trust.
 
-Each installation creates a long-lived device identity keypair. Pairing is explicit and produces a trusted peer relationship. A user account may be added later for discovery/recovery but must not become a plaintext relay or root of trust.
+Required: mutual authentication, revocation, human-verifiable QR/code pairing, platform keystore use, session forward secrecy where feasible, capability/version negotiation, and per-peer policy.
 
-Requirements:
-- mutual authentication;
-- forward-secure encrypted sessions where feasible;
-- per-device revocation;
-- human-verifiable pairing code / QR flow;
-- keys stored in the strongest platform keystore available;
-- protocol version and capability negotiation.
+## Multi-path behavior
 
-## 3. Discovery and transport
+The broker discovers all viable paths, scores them, may race connection setup, and can migrate a resumable transfer when conditions change. Selection must consider setup latency, throughput, loss, cost/metering, energy, privacy, device state and recent reliability.
 
-Preferred order:
-1. Local discovery with mDNS/DNS-SD or equivalent.
-2. Direct IP connection on trusted LAN.
-3. NAT-friendly encrypted overlay or WireGuard-class transport for remote peers.
-4. Optional relay only when direct connectivity is impossible; relay must not see plaintext.
+Native ecosystem transports are adapters, not privileged assumptions: AirDrop/AWDL, Quick Share and platform-native clipboard continuity should be used where technically and legally available. The open Device Fabric protocol is another path, not necessarily the first path.
 
-Transport is deliberately separable from the object protocol.
+See [TRANSPORTS.md](TRANSPORTS.md).
 
-## 4. Clipboard
+## Clipboard
 
-Clipboard synchronization is event-driven and deduplicated by object/content ID.
+Clipboard synchronization is event-driven, content-ID deduplicated, and policy-controlled. Modes include manual send, automatic text sync, MIME allowlists, size thresholds, sensitive-content exclusions and per-device rules.
 
-Policy must be configurable:
-- manual send only;
-- auto-sync text;
-- auto-sync selected MIME classes;
-- per-device allow/deny;
-- size thresholds;
-- sensitive-content exclusions.
-
-Named registers are first-class. Example:
+Named registers remain first-class:
 `echo token | df copy --register ssh`
 `df paste --register ssh`
 
-Clipboard history is optional, local by default, encrypted at rest if persisted.
+History is optional, local by default, and encrypted if persisted. Platform-native clipboard continuity can be observed/used as one adapter where APIs permit it; Device Fabric must still work when that mechanism is offline or broken.
 
-## 5. File transfer
+## File transfer
 
-A transfer is a manifest plus content chunks.
+A transfer is a manifest plus verified chunks. It should stream immediately, resume after interruption, preserve portable metadata, verify integrity, support directories, and migrate transports without invalidating progress.
 
-Desired properties:
-- streaming before the full object is buffered;
-- resumable transfers;
-- integrity hashes;
-- deduplication/content addressing where beneficial;
-- directory trees;
-- metadata preservation where portable;
-- explicit conflict policy;
-- receiver can choose destination or expose an OS-native inbox.
+The receiver may choose a destination, an OS-native inbox, or a shared shelf. BitTorrent-like piece hashing/swarming ideas may be reused, but trusted two-device transfer does not need to literally be BitTorrent.
 
-Large objects may be represented by references and fetched lazily.
+## iOS/iPadOS
 
-## 6. Shared shelf
+Initial integration: Share Extension, App/Shortcut intents, notifications, Files integration where useful, and native interop research. The design must assume iOS can suspend the application and therefore cannot depend on an immortal background daemon.
 
-The shelf is an encrypted, small cross-device inbox/history. It is not intended to become a general cloud drive.
+## Android
 
-Entries contain:
-- object ID;
-- type and MIME variants;
-- sender;
-- creation/expiry timestamps;
-- optional human label/register;
-- preview metadata;
-- availability state and origin peer.
+Priority research/support order:
+1. Pixel/reference Android and Google Quick Share.
+2. Xiaomi/HyperOS.
+3. Samsung.
+4. OPPO/OnePlus/Vivo/Honor/Motorola/Transsion based on current Quick Share/AirDrop interoperability and market relevance.
 
-Retention policies should include ephemeral, N-items, N-hours/days and pinned.
+Adapters should exploit system share sheets, Quick Share capabilities and nearby APIs where public access permits them, while retaining the open fallback protocol.
 
-## 7. iOS/iPadOS integration
+## Linux
 
-Initial integration should use:
-- Share Extension for sending text, URLs, images and files;
-- Action/Shortcut intents for explicit copy/paste/send/receive actions;
-- Files integration later if it can be implemented without turning Device Fabric into a cloud-drive clone;
-- notifications for incoming transfers where useful.
+Wayland and headless Linux are first-class. Provide a lightweight user daemon, CLI-only operation, clipboard adapters, file-manager integration where available, and enough diagnostics to see exactly which discovery/transport route was selected.
 
-The design must not rely on an iOS app remaining continuously alive in the background.
+## Future OS boundary
 
-## 8. Linux integration
+Keep stable boundaries between identity/trust, discovery, link probing, transport broker, session protocol, content store, clipboard semantics, platform adapters and UI. No Apple/Google/Microsoft identity or wire protocol may be foundational.
 
-First-class targets:
-- Wayland desktops;
-- terminal-only/headless hosts;
-- systemd user service or similarly lightweight daemon;
-- clipboard adapters for wl-clipboard/data-control protocols where supported;
-- file-manager share target where desktop integration allows it.
+## Success criteria
 
-CLI and daemon must work without a GUI.
-
-## 9. Future OS boundary
-
-The core should eventually be usable below the app layer as an OS service.
-
-Keep stable separations between:
-- identity/trust;
-- discovery;
-- transport;
-- object store;
-- clipboard semantics;
-- transfer/session protocol;
-- platform adapters;
-- UI.
-
-Avoid encoding Apple, Android, Linux or any particular desktop environment into the wire protocol.
-
-## 10. Non-goals for v0
-
-- general-purpose cloud storage;
-- chat/messaging;
-- device backup;
-- collaborative document editing;
-- mandatory centralized account service;
-- remote desktop.
-
-## 11. Success criteria for first prototype
-
-- Linux ↔ Linux text round-trip under ~100 ms on a normal LAN excluding user interaction.
-- Linux ↔ iPhone explicit share in a few taps.
-- 1 GB interrupted file transfer resumes without restarting from zero.
-- Peer cannot read data after revocation and session/key expiry.
-- Headless Linux node works entirely from CLI.
+- Clipboard round-trip on a healthy LAN feels instantaneous and targets <100 ms broker overhead.
+- A transfer can change from Wi‑Fi to Ethernet/USB/Internet path and continue from verified chunks.
+- Failure of AirDrop/Quick Share/native continuity does not imply failure of the user action.
+- 1 GB interrupted transfer resumes rather than restarts.
+- Headless Linux works entirely via CLI.
+- Diagnostics can explain path selection and every failed candidate.
+- A future OS can implement the protocol without importing today's app architecture.
