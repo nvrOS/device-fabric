@@ -1,33 +1,51 @@
 # Device Fabric
 
-An open device-to-device fabric for moving **clipboard data, files, links and structured objects** between Linux, iPhone/iPad, macOS and future custom operating systems.
+**Working title.** In networking, a *fabric* is the interconnect that hides individual links behind one connectivity layer. That is exactly the intended role here: devices exchange clipboard data, files, links and future OS objects without the user needing to care whether the actual path is AirDrop/AWDL, Quick Share, Wi‑Fi, Ethernet, USB, Bluetooth, Internet P2P or a relay.
 
-The goal is not to clone AirDrop or Universal Clipboard one-for-one. Device Fabric should expose a small, stable protocol and object model that can become a native subsystem of a future desktop/mobile OS while remaining useful today as ordinary apps and CLI tools.
+This is not intended to become “yet another AirDrop clone”. It is an **interoperability and transport broker** that should make existing ecosystem mechanisms more reliable where possible, bridge between ecosystems, and provide an open fallback protocol when proprietary paths fail.
 
-## Initial user experience
+## Product goal
 
-- Copy text on one device and paste it on another.
-- Share a file, directory, image or URL to another device.
-- Keep a small encrypted “shelf” of recent cross-device objects.
-- Named registers such as `work`, `ssh`, `todo` for terminal-first workflows.
-- CLI primitives: `df copy`, `df paste`, `df send`, `df receive`.
-- iOS Share Extension and Shortcuts actions instead of requiring an always-running background process.
-- LAN-first discovery; secure remote transport when devices are away from home.
+Make “copy there / paste here” and “send this file to that device” boringly reliable across:
+
+- iPhone / iPad / macOS, including AirDrop and Universal Clipboard integration/research;
+- Android, initially Pixel and Xiaomi, then Samsung/OPPO/OnePlus/Vivo/Honor/Motorola/Transsion;
+- Linux desktops and headless machines;
+- future custom desktop/mobile operating systems.
+
+The project also exists as a research vehicle: document why cross-device exchange still fails in 2026, what each ecosystem actually does on the wire, and which failure modes can be routed around automatically.
+
+## Core UX
+
+- One logical clipboard across trusted devices, with explicit policy and history.
+- Send a file/directory/image/URL without selecting a transport.
+- Race or switch transports automatically and keep the fastest healthy path.
+- Resume an interrupted transfer over a different path without starting over.
+- Reuse native AirDrop / Quick Share / platform clipboard paths when they are available and better.
+- Fall back through direct P2P paths before using an encrypted relay.
+- CLI primitives for terminal-first workflows: `df copy`, `df paste`, `df send`, `df receive`.
+- iOS Share Extension / Shortcuts integration where background restrictions prevent a persistent daemon.
 - No mandatory central cloud account.
 
-## Design principles
+## Principles
 
-1. Local-first and offline-capable.
-2. End-to-end encrypted between trusted devices.
-3. Protocol first: GUI, CLI and OS-native integrations are peers.
-4. Content-addressed objects where practical.
-5. Explicit capabilities and permissions rather than assuming every peer can do everything.
-6. Fast enough that text transfer feels instantaneous on a LAN.
-7. Replaceable transports: LAN today, WireGuard/Tailscale-class overlay remotely, native OS transport later.
-8. Future-OS friendly: no dependency on Apple/Google/Microsoft identity as the protocol root.
+1. Reliability before ecosystem purity.
+2. Local-first and offline-capable.
+3. End-to-end encrypted between trusted devices.
+4. Multi-path: discovery, transport and object semantics are separate layers.
+5. Opportunistic interoperability with native mechanisms; never depend on only one.
+6. Content-addressed/chunked transfers so failover can continue in-place.
+7. Protocol-first and future-OS friendly.
+8. Measure every path: latency, bandwidth, setup time, energy, loss and recent success rate.
+9. A server is a last-resort rendezvous/relay, not the default data path.
+10. Fail visibly only after the broker has exhausted viable paths.
 
 ## Status
 
-Specification seed only. No implementation decisions are frozen yet.
+Specification/research seed; implementation choices are intentionally not frozen.
 
-See [docs/SPEC.md](docs/SPEC.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+See:
+- [Seed specification](docs/SPEC.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Transport broker](docs/TRANSPORTS.md)
+- [Interop research](docs/INTEROP.md)
