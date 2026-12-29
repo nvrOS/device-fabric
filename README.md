@@ -58,7 +58,27 @@ The project also exists as a research vehicle: document why cross-device exchang
 
 Continoid demonstrates practical solutions to Android clipboard restrictions and USB/Wi-Fi transitions. The comparison is based on its [user guide](https://github.com/continoid/continoid/blob/main/docs/user-guide.md) and [compatibility notes](https://github.com/continoid/continoid/blob/main/docs/compatibility.md), not our own device benchmarks. Its code is licensed AGPL-3.0-only; assess compatibility before any reuse.
 
-Follow-up: [#1 — Evaluate Continoid and design bidirectional cross-device continuity](https://github.com/alex-mextner/device-fabric/issues/1).
+Follow-up: [#1 — Evaluate Continoid and design bidirectional cross-device continuity](https://github.com/nvrOS/device-fabric/issues/1).
+
+## Other continuity projects and reusable components
+
+| Existing project | What it already solves | What Fabric should reuse or learn |
+| --- | --- | --- |
+| [KDE Connect](https://github.com/KDE/kdeconnect-kde) | Two-way clipboard, file/link sharing, Android notifications/SMS, media and input controls, plugin-based architecture; Linux/Android plus Apple clients | **Integrate the existing daemon via D-Bus/CLI first.** Verify capability and direction parity, especially on iOS. Compare its plugin and link-provider model to ours. |
+| [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect) / [Valent](https://github.com/andyholmes/valent) | KDE Connect-compatible GNOME integration | Reuse local integration/peer clients and study Wayland behavior, rather than maintain another GNOME service. |
+| [LocalSend](https://github.com/localsend/localsend) | Cross-platform LAN file/text transfer, including iOS and Android; documented reverse download flow | **Evaluate its existing [Rust core](https://github.com/localsend/localsend/tree/main/packages/core) and [CLI](https://github.com/localsend/localsend/tree/main/cli)** for a compatibility adapter. |
+| [Iroh](https://github.com/n0-computer/iroh) + [iroh-blobs](https://github.com/n0-computer/iroh-blobs) | Key-addressed QUIC connections, direct/relay fallback, verified content-addressed range transfer | **First candidate for Fabric's own portable data plane.** Pin a tested release; upstream blobs maturity and mobile/link-switch behavior require validation. |
+| [Syncthing](https://github.com/syncthing/syncthing) | Continuous folder sync, blocks, versioning and conflicts | Optional existing daemon/API for explicitly shared durable folders, not transient clipboard. |
+| [Tailscale](https://github.com/tailscale/tailscale) / [Headscale](https://github.com/juanfont/headscale) | Private overlay connectivity | Reuse an existing trusted overlay as one IP path; no mandatory VPN. |
+| [PairDrop](https://github.com/schlagmichdoch/PairDrop) / [Magic Wormhole](https://github.com/magic-wormhole/magic-wormhole) | Browser sharing or one-time code-based transfer | Guest transfer fallback without enrolling a permanent peer. |
+| [NearDrop](https://github.com/grishka/NearDrop), [RQuickShare](https://github.com/Martichou/rquickshare), [OpenDrop](https://github.com/seemoo-lab/opendrop) / [OWL](https://github.com/seemoo-lab/owl) | Experimental native-ecosystem file interoperability | Optional adapters/compatibility research; test both directions, prefer public APIs, account for hardware and OS limitations. OWL is archived. |
+| [Deskflow](https://github.com/deskflow/deskflow), [scrcpy](https://github.com/Genymobile/scrcpy), [RustDesk](https://github.com/rustdesk/rustdesk) | Shared keyboard/mouse, Android mirroring/control, remote desktop | Evaluate separate consent-based sessions instead of building all screen and input functionality from scratch. |
+
+**Reuse strategy:** compose these pieces, not a fork of a single app. Own the symmetric peer/capability model, policy, clipboard/object semantics and transport broker. Begin with existing KDE Connect and LocalSend peers; evaluate Iroh/iroh-blobs for Fabric-native transfers. Keep any native or third-party protocol behind a replaceable adapter; do not claim seamless handover between incompatible protocols.
+
+See [detailed comparison, reuse paths, license/maintenance notes and prioritized experiments](docs/REFERENCES.md). These are documented upstream capabilities and proposals, not tested Fabric features. Review the actual component license (especially GPL/AGPL), version, dependencies and distribution before copying or linking code.
+
+Follow-up: [#2 — Prototype existing continuity adapters and choose reusable transport components](https://github.com/nvrOS/device-fabric/issues/2).
 
 ## Status
 
@@ -69,3 +89,4 @@ See:
 - [Architecture](docs/ARCHITECTURE.md)
 - [Transport broker](docs/TRANSPORTS.md)
 - [Interop research](docs/INTEROP.md)
+- [Existing projects and reuse assessment](docs/REFERENCES.md)
